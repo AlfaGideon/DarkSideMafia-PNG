@@ -13,7 +13,7 @@
   canvas { display:block; width:100%; height:100%; }
   #top { position:fixed; left:0; right:0; top:0; display:flex; gap:10px;
     align-items:center; padding:10px 14px; background:linear-gradient(#0b0d14cc,#0b0d1400);
-    pointer-events:none; flex-wrap:wrap; }
+    pointer-events:none; flex-wrap:wrap; z-index:30; }
   #top h1 { margin:0 12px 0 0; font-size:16px; color:#e8ecf5; white-space:nowrap; }
   button, select, label.btn { background:var(--panel); color:var(--txt); border:1px solid var(--line);
     border-radius:8px; padding:7px 12px; font-size:12.5px; cursor:pointer; pointer-events:auto;
@@ -24,15 +24,16 @@
     border:1px solid var(--line); border-radius:10px; padding:10px 14px;
     font-size:12px; line-height:1.75; color:var(--dim); pointer-events:none; }
   #stats b { color:var(--txt); font-weight:600; }
-  #drop { position:fixed; inset:0; display:flex; flex-direction:column; gap:10px;
+  #drop { position:fixed; top:58px; left:14px; right:14px; bottom:14px;
+    display:flex; flex-direction:column; gap:10px;
     align-items:center; justify-content:center; background:#0b0d14e0; z-index:9;
-    border:2px dashed var(--acc); margin:14px; border-radius:16px; }
+    border:2px dashed var(--acc); border-radius:16px; cursor:pointer; }
   #drop h2 { color:#e8ecf5; margin:0; font-size:20px; }
   #drop p { color:var(--dim); margin:0; font-size:13px; }
   #drop.hide { display:none; }
   #msg { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
     background:var(--panel); border:1px solid var(--line); border-radius:12px;
-    padding:18px 26px; font-size:14px; z-index:10; display:none; text-align:center; }
+    padding:18px 26px; font-size:14px; z-index:40; display:none; text-align:center; }
   #msg.err { color:var(--err); border-color:var(--err); display:block; }
   #msg.info { display:block; }
   input[type=file] { display:none; }
@@ -49,7 +50,8 @@
 
 <div id="top">
   <h1>GLB Viewer</h1>
-  <label class="btn">📂 Открыть .glb / .gltf<input id="file" type="file" accept=".glb,.gltf" multiple></label>
+  <select id="modelsel"><option>🗂 Модели с сервера…</option></select>
+  <label class="btn">📂 Открыть файл<input id="file" type="file" accept=".glb,.gltf" multiple></label>
   <button id="bRot" class="on">⟳ Автовращение</button>
   <button id="bWire">▦ Каркас</button>
   <button id="bBg">◐ Фон</button>
@@ -60,8 +62,7 @@
 
 <div id="drop">
   <h2>Перетащите .glb / .gltf сюда</h2>
-  <p>или нажмите «Открыть» вверху · модель остаётся у вас в браузере</p>
-  <p id="sampleHint" style="color:#6d7590"></p>
+  <p>Модели с сервера — в списке «🗂 Модели» сверху · свои файлы можно перетащить сюда</p>
 </div>
 
 <div id="msg"></div>
@@ -232,10 +233,29 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-// ---------- sample model at startup (заменяется вашей моделью) ----------
-$('sampleHint').textContent = 'Сейчас загружена тестовая модель — просто перетащите свою поверх неё';
-loader.load('../demo/dark_sigil.glb', (gltf) => setModel(gltf, 'dark_sigil.glb (тестовая)'),
-  undefined, () => { $('sampleHint').textContent = ''; });
+// ---------- модели с сервера (пополняются автоматически при генерации) ----------
+function loadURL(url, name) {
+  msg('Загрузка ' + name + '…', 'info');
+  loader.load(url, (gltf) => { setModel(gltf, name); msg('', ''); },
+    undefined, (e) => msg('Ошибка: ' + (e.message || e), 'err'));
+}
+
+fetch('../models/index.json')
+  .then((r) => r.json())
+  .then((data) => {
+    const sel = $('modelsel');
+    const models = data.models || [];
+    sel.innerHTML = '<option value="">🗂 Модели с сервера (' + models.length + ')</option>' +
+      models.map((m, i) => `<option value="${i}">${m.name}</option>`).join('');
+    sel.onchange = () => {
+      const m = models[+sel.value];
+      if (m) loadURL('../models/' + m.file, m.name);
+    };
+    if (models.length) { sel.value = '0'; sel.onchange(); }
+  })
+  .catch(() => { $('modelsel').style.display = 'none'; });
+
+$('drop').addEventListener('click', () => $('file').click());
 
 (function animate() {
   requestAnimationFrame(animate);
