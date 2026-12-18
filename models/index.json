@@ -1,5 +1,6 @@
 {
   "models": [
-    { "name": "Dark Sigil — тёмный медальон с кристаллами", "file": "dark_sigil.glb" }
+    { "name": "Тёмный Мафиозо — персонаж (low-poly)", "file": "dark_mafia_character.glb" },
+    { "name": "Dark Sigil — медальон с кристаллами", "file": "dark_sigil.glb" }
   ]
 }

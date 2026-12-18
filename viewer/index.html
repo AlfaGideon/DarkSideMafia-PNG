@@ -38,6 +38,12 @@
   #msg.info { display:block; }
   input[type=file] { display:none; }
   #animsel { display:none; }
+  #lightpanel { position:fixed; right:14px; top:64px; background:var(--panel);
+    border:1px solid var(--line); border-radius:10px; padding:12px 16px; z-index:31;
+    display:none; flex-direction:column; gap:9px; font-size:13px; }
+  #lightpanel.open { display:flex; }
+  #lightpanel label { display:flex; align-items:center; gap:8px; cursor:pointer; }
+  #lightpanel input { accent-color:#9a6bff; width:16px; height:16px; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -57,7 +63,16 @@
   <button id="bBg">◐ Фон</button>
   <button id="bReset">⌖ Сброс вида</button>
   <button id="bShot">📷 Скриншот</button>
+  <button id="bLight">💡 Свет</button>
   <select id="animsel"></select>
+</div>
+
+<div id="lightpanel">
+  <label><input type="checkbox" id="lKey" checked> Свет спереди</label>
+  <label><input type="checkbox" id="lRim" checked> Свет справа</label>
+  <label><input type="checkbox" id="lFill" checked> Свет слева</label>
+  <label><input type="checkbox" id="lBack" checked> Свет сзади</label>
+  <label><input type="checkbox" id="lShadow" checked> Тени</label>
 </div>
 
 <div id="drop">
@@ -110,13 +125,29 @@ controls.autoRotate = true;
 controls.autoRotateSpeed = 0.9;
 
 scene.add(new THREE.HemisphereLight(0x8fa3ff, 0x1a1d2c, 1.1));
-const key = new THREE.DirectionalLight(0xfff3e2, 2.4); key.position.set(4, -4, 6);
-const rimL = new THREE.DirectionalLight(0x9a6bff, 1.7); rimL.position.set(-5, 4, 3);
-const fill = new THREE.DirectionalLight(0x88a7ff, 0.8); fill.position.set(-3, -4, 1);
-scene.add(key, rimL, fill);
+const key = new THREE.DirectionalLight(0xfff3e2, 2.4); key.position.set(0, -6, 4);
+const rimL = new THREE.DirectionalLight(0x9a6bff, 1.7); rimL.position.set(6, 0, 3);
+const fill = new THREE.DirectionalLight(0x88a7ff, 0.9); fill.position.set(-6, 0, 3);
+const back = new THREE.DirectionalLight(0xb0c4ff, 1.2); back.position.set(0, 6, 4);
+[key, rimL, fill, back].forEach((l) => {
+  l.castShadow = true;
+  l.shadow.mapSize.set(1024, 1024);
+  l.shadow.camera.left = -6; l.shadow.camera.right = 6;
+  l.shadow.camera.top = 6; l.shadow.camera.bottom = -6;
+  l.shadow.bias = -0.0005;
+});
+scene.add(key, rimL, fill, back);
+renderer.shadowMap.enabled = true;
 
 const grid = new THREE.GridHelper(20, 40, 0x2a3050, 0x1a2038);
 grid.position.y = -0.001;
+const shadowCatcher = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 40),
+  new THREE.ShadowMaterial({ opacity: 0.45 }));
+shadowCatcher.rotation.x = -Math.PI / 2;
+shadowCatcher.position.y = -0.002;
+shadowCatcher.receiveShadow = true;
+scene.add(shadowCatcher);
 scene.add(grid);
 
 // ---------- state ----------
@@ -139,6 +170,7 @@ function frameObject(obj) {
   camera.near = maxDim / 200; camera.far = maxDim * 40;
   camera.updateProjectionMatrix();
   grid.position.y = box.min.y - maxDim * 0.001;
+  shadowCatcher.position.y = box.min.y - maxDim * 0.002;
   controls.minDistance = maxDim * 0.1; controls.maxDistance = maxDim * 20;
 }
 
@@ -149,6 +181,7 @@ function setModel(gltf, name) {
   let v = 0, f = 0; const mats = new Set();
   model.traverse((o) => {
     if (o.isMesh && o.geometry) {
+      o.castShadow = true; o.receiveShadow = true;
       v += o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
       f += o.geometry.index ? o.geometry.index.count / 3 : (o.geometry.attributes.position ? o.geometry.attributes.position.count / 3 : 0);
       const ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -220,6 +253,20 @@ $('bBg').onclick = () => {
   grid.visible = darkBg;
 };
 $('bReset').onclick = () => model ? frameObject(model) : camera.position.set(2.6, -3.1, 2.1);
+$('bLight').onclick = (e) => {
+  $('lightpanel').classList.toggle('open');
+  e.target.classList.toggle('on');
+};
+$('lKey').onchange = (e) => (key.visible = e.target.checked);
+$('lRim').onchange = (e) => (rimL.visible = e.target.checked);
+$('lFill').onchange = (e) => (fill.visible = e.target.checked);
+$('lBack').onchange = (e) => (back.visible = e.target.checked);
+$('lShadow').onchange = (e) => {
+  renderer.shadowMap.enabled = e.target.checked;
+  scene.traverse((o) => { if (o.isMesh && o.material) {
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); } });
+};
+
 $('bShot').onclick = () => {
   renderer.render(scene, camera);
   const a = document.createElement('a');
