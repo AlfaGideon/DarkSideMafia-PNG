@@ -1,5 +1,10 @@
 {
   "models": [
-    { "name": "Dark Sigil — тёмный медальон с кристаллами", "file": "dark_sigil.glb" }
+    { "name": "Мафия — тёмный жилет, шрам", "file": "role_mafia.glb" },
+    { "name": "Комиссар — федора, плащ, лупа", "file": "role_commissioner.glb" },
+    { "name": "Доктор — халат, борода, стетоскоп", "file": "role_doctor.glb" },
+    { "name": "Мирный житель — костюм, газета", "file": "role_civilian.glb" },
+    { "name": "Тёмный Мафиозо (фэнтези-стиль)", "file": "dark_mafia_character.glb" },
+    { "name": "Dark Sigil — медальон с кристаллами", "file": "dark_sigil.glb" }
   ]
 }
