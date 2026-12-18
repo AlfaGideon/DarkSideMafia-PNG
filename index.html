@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>Экраны игры «Мафия» — галерея</title>
+  <style>
+    :root { color-scheme: dark; --bg:#10131b; --panel:#191d27; --gold:#d1ad69; --muted:#b6b3ae; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(ellipse at top,#222431 0,var(--bg) 55%); color:#f4efe6; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header, main { width:min(1240px,calc(100% - 32px)); margin:auto; }
+    header { padding:34px 0 22px; }
+    h1 { margin:0 0 8px; font-size:clamp(28px,5vw,48px); line-height:1.08; color:#f1d99e; }
+    header p,.hint { margin:0; color:var(--muted); }
+    .hero { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(240px,.8fr); gap:20px; align-items:center; margin:12px 0 34px; padding:16px; border:1px solid #6d5939; border-radius:16px; background:linear-gradient(135deg,#25232a,#151821); box-shadow:0 16px 50px #0006; }
+    .hero img { display:block; width:100%; height:auto; border-radius:10px; }
+    .hero-copy { padding:8px; }
+    .eyebrow { color:var(--gold); text-transform:uppercase; letter-spacing:.13em; font-size:12px; font-weight:700; }
+    h2 { margin:7px 0 9px; font-size:clamp(22px,3vw,34px); }
+    .open-link { display:inline-flex; margin-top:18px; padding:11px 16px; border:1px solid var(--gold); border-radius:9px; color:#f5dfae; text-decoration:none; font-weight:700; }
+    .open-link:active,.open-link:hover { background:#d1ad6922; }
+    .section-title { margin:0 0 14px; font-size:24px; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; padding-bottom:40px; }
+    .card { overflow:hidden; border:1px solid #37343a; border-radius:12px; background:var(--panel); box-shadow:0 8px 24px #0003; }
+    .card a { display:block; color:inherit; text-decoration:none; }
+    .card img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#08090d; }
+    .card h3 { margin:0; padding:12px 14px 14px; font-size:16px; font-weight:650; }
+    .card a:hover h3 { color:#f1d99e; }
+    footer { padding:0 0 34px; color:var(--muted); font-size:14px; }
+    @media (max-width:850px) { .hero { grid-template-columns:1fr; } .hero-copy { padding:4px; } .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:520px) { header,main { width:min(100% - 20px,1240px); } header { padding-top:24px; } .hero { padding:9px; gap:10px; } .grid { gap:10px; } .card h3 { padding:9px 10px 11px; font-size:14px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Экраны игры «Мафия»</h1>
+    <p>Галерея концептов. Нажми на изображение, чтобы открыть оригинал.</p>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="featured-title">
+      <a href="art/12-vydvizhenie-kandidata.png" aria-label="Открыть экран выдвижения кандидата в полном размере">
+        <img src="art/12-vydvizhenie-kandidata.png" alt="Экран выдвижения кандидата: игроки за столом в мафиозном клубе">
+      </a>
+      <div class="hero-copy">
+        <div class="eyebrow">Концепт экрана</div>
+        <h2 id="featured-title">Выдвижение кандидата</h2>
+        <p class="hint">Тапни по изображению или по кнопке ниже, чтобы открыть его отдельно и рассмотреть.</p>
+        <a class="open-link" href="art/12-vydvizhenie-kandidata.png">Открыть изображение</a>
+      </div>
+    </section>
+    <section aria-labelledby="all-title">
+      <h2 class="section-title" id="all-title">Все экраны</h2>
+      <div class="grid">
+        <article class="card"><a href="art/01-glavnoe-menyu.png"><img loading="lazy" src="art/01-glavnoe-menyu.png" alt="Главное меню"><h3>01 · Главное меню</h3></a></article>
+        <article class="card"><a href="art/02-lobbi.png"><img loading="lazy" src="art/02-lobbi.png" alt="Лобби комнаты"><h3>02 · Лобби комнаты</h3></a></article>
+        <article class="card"><a href="art/03-sozdanie-komnaty.png"><img loading="lazy" src="art/03-sozdanie-komnaty.png" alt="Создание комнаты"><h3>03 · Создание комнаты</h3></a></article>
+        <article class="card"><a href="art/04-vhod-v-komnatu.png"><img loading="lazy" src="art/04-vhod-v-komnatu.png" alt="Вход в комнату"><h3>04 · Вход в комнату</h3></a></article>
+        <article class="card"><a href="art/05-vydacha-roli.png"><img loading="lazy" src="art/05-vydacha-roli.png" alt="Выдача роли"><h3>05 · Выдача роли</h3></a></article>
+        <article class="card"><a href="art/06-dnevnoe-obsuzhdenie.png"><img loading="lazy" src="art/06-dnevnoe-obsuzhdenie.png" alt="Дневное обсуждение"><h3>06 · Дневное обсуждение</h3></a></article>
+        <article class="card"><a href="art/07-golosovanie.png"><img loading="lazy" src="art/07-golosovanie.png" alt="Голосование"><h3>07 · Голосование</h3></a></article>
+        <article class="card"><a href="art/08-nachalo-nochi.png"><img loading="lazy" src="art/08-nachalo-nochi.png" alt="Начало ночи"><h3>08 · Начало ночи</h3></a></article>
+        <article class="card"><a href="art/09-deystvie-doktora.png"><img loading="lazy" src="art/09-deystvie-doktora.png" alt="Ночное действие доктора"><h3>09 · Действие доктора</h3></a></article>
+        <article class="card"><a href="art/10-deystvie-komissara.png"><img loading="lazy" src="art/10-deystvie-komissara.png" alt="Ночное действие комиссара"><h3>10 · Действие комиссара</h3></a></article>
+        <article class="card"><a href="art/11-itogi-nochi.png"><img loading="lazy" src="art/11-itogi-nochi.png" alt="Итоги ночи"><h3>11 · Итоги ночи</h3></a></article>
+        <article class="card"><a href="art/12-vydvizhenie-kandidata.png"><img loading="lazy" src="art/12-vydvizhenie-kandidata.png" alt="Выдвижение кандидата"><h3>12 · Выдвижение кандидата</h3></a></article>
+        <article class="card"><a href="art/13-zashchita-obvinyaemogo.png"><img loading="lazy" src="art/13-zashchita-obvinyaemogo.png" alt="Защита обвиняемого"><h3>13 · Защита обвиняемого</h3></a></article>
+        <article class="card"><a href="art/14-rezultat-golosovaniya.png"><img loading="lazy" src="art/14-rezultat-golosovaniya.png" alt="Результат голосования"><h3>14 · Результат голосования</h3></a></article>
+        <article class="card"><a href="art/15-nochnoy-hod-mafii.png"><img loading="lazy" src="art/15-nochnoy-hod-mafii.png" alt="Ночной ход мафии"><h3>15 · Ночной ход мафии</h3></a></article>
+        <article class="card"><a href="art/16-igrok-vybyl.png"><img loading="lazy" src="art/16-igrok-vybyl.png" alt="Игрок выбыл"><h3>16 · Игрок выбыл</h3></a></article>
+        <article class="card"><a href="art/17-pauza.png"><img loading="lazy" src="art/17-pauza.png" alt="Пауза"><h3>17 · Пауза</h3></a></article>
+        <article class="card"><a href="art/18-nastroyki.png"><img loading="lazy" src="art/18-nastroyki.png" alt="Настройки"><h3>18 · Настройки</h3></a></article>
+        <article class="card"><a href="art/19-pravila.png"><img loading="lazy" src="art/19-pravila.png" alt="Правила игры"><h3>19 · Правила</h3></a></article>
+        <article class="card"><a href="art/20-spravochnik-roley.png"><img loading="lazy" src="art/20-spravochnik-roley.png" alt="Справочник ролей"><h3>20 · Справочник ролей</h3></a></article>
+        <article class="card"><a href="art/21-pobeda-mirnyh.png"><img loading="lazy" src="art/21-pobeda-mirnyh.png" alt="Победа мирных жителей"><h3>21 · Победа мирных жителей</h3></a></article>
+      </div>
+    </section>
+    <footer>Изображения хранятся в папке <code>art/</code> репозитория.</footer>
+  </main>
+</body>
+</html>
