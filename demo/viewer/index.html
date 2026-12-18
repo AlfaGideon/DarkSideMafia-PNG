@@ -9,12 +9,13 @@
     font-family: system-ui, sans-serif; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; }
   #hud { position: fixed; left: 16px; top: 14px; pointer-events: none; }
-  #hud h1 { margin: 0; font-size: 17px; font-weight: 600; color: #e8ecf5; }
+  #hud h1 { margin: 0; font-size: 17px; color: #e8ecf5; }
   #hud p { margin: 4px 0 0; font-size: 12.5px; color: #8b93a7; }
   #hint { position: fixed; right: 16px; bottom: 14px; font-size: 12px; color: #6d7590; }
   #loader { position: fixed; inset: 0; display: flex; align-items: center;
-    justify-content: center; font-size: 14px; color: #8b93a7;
-    background: #0b0d14; z-index: 5; }
+    justify-content: center; text-align: center; font-size: 14px; color: #8b93a7;
+    background: #0b0d14; z-index: 5; padding: 20px; }
+  #loader.err { color: #ff7b7b; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -25,71 +26,79 @@
 </head>
 <body>
 <div id="loader">Загрузка dark_sigil.glb…</div>
-<div id="hud">
-  <h1>Dark Sigil</h1>
-  <p id="info">dark_sigil.glb · GLB / glTF 2.0 · PBR</p>
-</div>
+<div id="hud"><h1>Dark Sigil</h1><p>dark_sigil.glb · GLB / glTF 2.0 · PBR</p></div>
 <div id="hint">ЛКМ — вращение · колесо — зум · ПКМ — панорама</div>
 <canvas id="c"></canvas>
+<script>
+window.addEventListener('error', (e) => {
+  const l = document.getElementById('loader');
+  if (l) { l.className = 'err'; l.textContent = 'JS-ошибка: ' + (e.message || e.type) +
+    (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''); }
+});
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+const loaderEl = document.getElementById('loader');
+const fail = (msg) => { loaderEl.className = 'err'; loaderEl.textContent = msg; };
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0d14);
-const pmrem = new THREE.PMREMGenerator(renderer);
-try { scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
-catch (e) { scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture; }
-
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 100);
-camera.position.set(2.6, -3.1, 2.1);
-
-const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0.45, 0);
-controls.enableDamping = true;
-controls.autoRotate = true;
-controls.autoRotateSpeed = 0.9;
-
-const key = new THREE.DirectionalLight(0xfff3e2, 2.2); key.position.set(4, -4, 6);
-const rim = new THREE.DirectionalLight(0x9a6bff, 1.6); rim.position.set(-5, 4, 3);
-scene.add(key, rim, new THREE.AmbientLight(0x30364a, 0.7));
-
-const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(14, 64),
-  new THREE.MeshStandardMaterial({ color: 0x11141f, metalness: 0.55, roughness: 0.55 }));
-floor.rotation.x = -Math.PI / 2; floor.position.y = -0.17; scene.add(floor);
-
-new GLTFLoader().load('../dark_sigil.glb', (gltf) => {
-  const model = gltf.scene;
-  scene.add(model);
-  const box = new THREE.Box3().setFromObject(model);
-  const size = box.getSize(new THREE.Vector3()).length();
-  controls.minDistance = size * 0.15; controls.maxDistance = size * 3;
-  document.getElementById('loader').remove();
-}, undefined, (err) => {
-  document.getElementById('loader').textContent = 'Ошибка загрузки: ' + err;
-});
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+try {
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
-});
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
 
-(function animate() {
-  requestAnimationFrame(animate);
-  controls.update();
-  renderer.render(scene, camera);
-})();
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0d14);
+
+  const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 100);
+  camera.position.set(2.6, -3.1, 2.1);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.set(0, 0.45, 0);
+  controls.enableDamping = true;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.9;
+
+  scene.add(new THREE.AmbientLight(0x404a66, 1.2));
+  const key = new THREE.DirectionalLight(0xfff3e2, 2.6); key.position.set(4, -4, 6);
+  const rim = new THREE.DirectionalLight(0x9a6bff, 2.0); rim.position.set(-5, 4, 3);
+  const fill = new THREE.DirectionalLight(0x88a7ff, 0.9); fill.position.set(-3, -4, 1);
+  scene.add(key, rim, fill);
+
+  const floor = new THREE.Mesh(
+    new THREE.CircleGeometry(14, 64),
+    new THREE.MeshStandardMaterial({ color: 0x141827, metalness: 0.5, roughness: 0.5 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.17; scene.add(floor);
+
+  fetch('../dark_sigil.glb').then((r) => {
+    if (!r.ok) fail('GLB не найден: HTTP ' + r.status);
+    else return r.blob().then((b) => {
+      new GLTFLoader().parse(b, '', (gltf) => {
+        scene.add(gltf.scene);
+        loaderEl.remove();
+      }, (err) => fail('Ошибка разбора GLB: ' + err.message));
+    });
+  }).catch((e) => fail('Сеть: ' + e.message));
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+} catch (e) {
+  fail('Ошибка инициализации: ' + e.message);
+}
 </script>
 </body>
 </html>
