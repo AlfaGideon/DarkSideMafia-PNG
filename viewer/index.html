@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLB Viewer — 3D Просмотрщик</title>
+<style>
+  :root { --bg:#0b0d14; --panel:rgba(18,21,32,.92); --line:#262c40; --txt:#cdd3e0;
+    --dim:#8b93a7; --acc:#9a6bff; --err:#ff7b7b; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--txt);
+    font-family:system-ui,sans-serif; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; }
+  #top { position:fixed; left:0; right:0; top:0; display:flex; gap:10px;
+    align-items:center; padding:10px 14px; background:linear-gradient(#0b0d14cc,#0b0d1400);
+    pointer-events:none; flex-wrap:wrap; z-index:30; }
+  #top h1 { margin:0 12px 0 0; font-size:16px; color:#e8ecf5; white-space:nowrap; }
+  button, select, label.btn { background:var(--panel); color:var(--txt); border:1px solid var(--line);
+    border-radius:8px; padding:7px 12px; font-size:12.5px; cursor:pointer; pointer-events:auto;
+    user-select:none; }
+  button:hover, label.btn:hover { border-color:var(--acc); }
+  button.on { background:#2a2145; border-color:var(--acc); color:#d9c8ff; }
+  #stats { position:fixed; left:14px; bottom:14px; background:var(--panel);
+    border:1px solid var(--line); border-radius:10px; padding:10px 14px;
+    font-size:12px; line-height:1.75; color:var(--dim); pointer-events:none; }
+  #stats b { color:var(--txt); font-weight:600; }
+  #drop { position:fixed; top:58px; left:14px; right:14px; bottom:14px;
+    display:flex; flex-direction:column; gap:10px;
+    align-items:center; justify-content:center; background:#0b0d14e0; z-index:9;
+    border:2px dashed var(--acc); border-radius:16px; cursor:pointer; }
+  #drop h2 { color:#e8ecf5; margin:0; font-size:20px; }
+  #drop p { color:var(--dim); margin:0; font-size:13px; }
+  #drop.hide { display:none; }
+  #msg { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:18px 26px; font-size:14px; z-index:40; display:none; text-align:center; }
+  #msg.err { color:var(--err); border-color:var(--err); display:block; }
+  #msg.info { display:block; }
+  input[type=file] { display:none; }
+  #animsel { display:none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js?v=5",
+  "three/addons/": "./vendor/three/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<div id="top">
+  <h1>GLB Viewer</h1>
+  <select id="modelsel"><option>🗂 Модели с сервера…</option></select>
+  <label class="btn">📂 Открыть файл<input id="file" type="file" accept=".glb,.gltf" multiple></label>
+  <button id="bRot" class="on">⟳ Автовращение</button>
+  <button id="bWire">▦ Каркас</button>
+  <button id="bBg">◐ Фон</button>
+  <button id="bReset">⌖ Сброс вида</button>
+  <button id="bShot">📷 Скриншот</button>
+  <select id="animsel"></select>
+</div>
+
+<div id="drop">
+  <h2>Перетащите .glb / .gltf сюда</h2>
+  <p>Модели с сервера — в списке «🗂 Модели» сверху · свои файлы можно перетащить сюда</p>
+</div>
+
+<div id="msg"></div>
+<div id="stats">
+  <div>Модель: <b id="sName">—</b></div>
+  <div>Вершин: <b id="sV">0</b> · Полигонов: <b id="sF">0</b></div>
+  <div>Материалов: <b id="sM">0</b> · Анимаций: <b id="sA">0</b></div>
+</div>
+
+<canvas id="c"></canvas>
+
+<script>
+window.addEventListener('error', (e) => {
+  const m = document.getElementById('msg');
+  m.className = 'err';
+  m.textContent = 'JS-ошибка: ' + (e.message || e.type) +
+    (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '');
+});
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = (id) => document.getElementById(id);
+const msg = (text, cls) => { const m = $('msg'); m.className = cls; m.textContent = text; };
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, preserveDrawingBuffer: true });
+const canvas = $('c');
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0d14);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.01, 2000);
+camera.position.set(2.6, -3.1, 2.1);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.9;
+
+scene.add(new THREE.HemisphereLight(0x8fa3ff, 0x1a1d2c, 1.1));
+const key = new THREE.DirectionalLight(0xfff3e2, 2.4); key.position.set(4, -4, 6);
+const rimL = new THREE.DirectionalLight(0x9a6bff, 1.7); rimL.position.set(-5, 4, 3);
+const fill = new THREE.DirectionalLight(0x88a7ff, 0.8); fill.position.set(-3, -4, 1);
+scene.add(key, rimL, fill);
+
+const grid = new THREE.GridHelper(20, 40, 0x2a3050, 0x1a2038);
+grid.position.y = -0.001;
+scene.add(grid);
+
+// ---------- state ----------
+let model = null, mixer = null, actions = [], currentAction = null;
+const loader = new GLTFLoader();
+
+function clearModel() {
+  if (model) { scene.remove(model); model.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+  model = null; mixer = null; actions = []; currentAction = null;
+  $('animsel').style.display = 'none';
+}
+
+function frameObject(obj) {
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  controls.target.copy(center);
+  camera.position.set(center.x + maxDim * 1.15, center.y - maxDim * 1.35, center.z + maxDim * 0.85);
+  camera.near = maxDim / 200; camera.far = maxDim * 40;
+  camera.updateProjectionMatrix();
+  grid.position.y = box.min.y - maxDim * 0.001;
+  controls.minDistance = maxDim * 0.1; controls.maxDistance = maxDim * 20;
+}
+
+function setModel(gltf, name) {
+  clearModel();
+  model = gltf.scene || gltf.scenes[0];
+  scene.add(model);
+  let v = 0, f = 0; const mats = new Set();
+  model.traverse((o) => {
+    if (o.isMesh && o.geometry) {
+      v += o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
+      f += o.geometry.index ? o.geometry.index.count / 3 : (o.geometry.attributes.position ? o.geometry.attributes.position.count / 3 : 0);
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach((m) => m && mats.add(m));
+    }
+  });
+  $('sName').textContent = name;
+  $('sV').textContent = v.toLocaleString('ru');
+  $('sF').textContent = Math.round(f).toLocaleString('ru');
+  $('sM').textContent = mats.size;
+  $('sA').textContent = (gltf.animations || []).length;
+
+  if (gltf.animations && gltf.animations.length) {
+    mixer = new THREE.AnimationMixer(model);
+    actions = gltf.animations.map((clip) => ({ clip, action: mixer.clipAction(clip) }));
+    const sel = $('animsel');
+    sel.innerHTML = actions.map((a, i) => `<option value="${i}">▶ ${a.clip.name || 'Анимация ' + (i + 1)}</option>`).join('');
+    sel.style.display = '';
+    sel.onchange = () => playAction(+sel.value);
+    playAction(0);
+  }
+  frameObject(model);
+  $('drop').classList.add('hide');
+  msg('', '');
+}
+
+function playAction(i) {
+  if (currentAction) currentAction.fadeOut(0.2);
+  currentAction = actions[i].action.reset().fadeIn(0.2).play();
+}
+
+function loadFromFiles(files) {
+  const arr = [...files];
+  const main = arr.find((f) => /\.(glb|gltf)$/i.test(f.name));
+  if (!main) return msg('Нужен файл .glb или .gltf', 'err');
+  msg('Загрузка ' + main.name + '…', 'info');
+  const url = URL.createObjectURL(main);
+  loader.load(url, (gltf) => {
+    URL.revokeObjectURL(url);
+    setModel(gltf, main.name);
+    msg('', '');
+  }, undefined, (e) => msg('Ошибка: ' + (e.message || e), 'err'));
+}
+
+// ---------- UI ----------
+$('file').addEventListener('change', (e) => loadFromFiles(e.target.files));
+const drop = $('drop');
+['dragover', 'dragenter'].forEach((ev) => document.addEventListener(ev, (e) => {
+  e.preventDefault(); drop.classList.remove('hide');
+}));
+document.addEventListener('drop', (e) => {
+  e.preventDefault(); drop.classList.add('hide');
+  if (e.dataTransfer.files.length) loadFromFiles(e.dataTransfer.files);
+});
+
+$('bRot').onclick = (e) => {
+  controls.autoRotate = !controls.autoRotate;
+  e.target.classList.toggle('on', controls.autoRotate);
+};
+$('bWire').onclick = (e) => {
+  const on = !e.target.classList.contains('on');
+  e.target.classList.toggle('on', on);
+  if (model) model.traverse((o) => { if (o.isMesh) o.material && (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.wireframe = on)); });
+};
+let darkBg = true;
+$('bBg').onclick = () => {
+  darkBg = !darkBg;
+  scene.background = new THREE.Color(darkBg ? 0x0b0d14 : 0xe9ecf4);
+  grid.visible = darkBg;
+};
+$('bReset').onclick = () => model ? frameObject(model) : camera.position.set(2.6, -3.1, 2.1);
+$('bShot').onclick = () => {
+  renderer.render(scene, camera);
+  const a = document.createElement('a');
+  a.download = ($('sName').textContent.replace(/\.(glb|gltf)$/i, '') || 'model') + '.png';
+  a.href = renderer.domElement.toDataURL('image/png');
+  a.click();
+};
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- модели с сервера (пополняются автоматически при генерации) ----------
+function loadURL(url, name) {
+  loader.load(url, (gltf) => { setModel(gltf, name); msg('', ''); },
+    (e) => {
+      const pct = e.total ? Math.round(e.loaded / e.total * 100) + '%' :
+        Math.round(e.loaded / 1024) + ' КБ';
+      msg('Загрузка ' + name + '… ' + pct, 'info');
+    },
+    (e) => msg('Ошибка: ' + (e.message || e), 'err'));
+}
+
+fetch('../models/index.json')
+  .then((r) => r.json())
+  .then((data) => {
+    const sel = $('modelsel');
+    const models = data.models || [];
+    sel.innerHTML = '<option value="">🗂 Модели с сервера (' + models.length + ')</option>' +
+      models.map((m, i) => `<option value="${i}">${m.name}</option>`).join('');
+    sel.onchange = () => {
+      const m = models[+sel.value];
+      if (m) loadURL('../models/' + m.file, m.name);
+    };
+    if (models.length) { sel.value = '0'; sel.onchange(); }
+  })
+  .catch(() => { $('modelsel').style.display = 'none'; });
+
+$('drop').addEventListener('click', () => $('file').click());
+
+(function animate() {
+  requestAnimationFrame(animate);
+  const dt = 0.016;
+  if (mixer) mixer.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
